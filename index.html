@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Advanced Password Cracking Time Estimator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(to right,#141e30,#243b55);
+    color: white;
+    text-align: center;
+    padding: 30px;
+}
+
+.container {
+    background: rgba(0,0,0,0.6);
+    padding: 25px;
+    border-radius: 10px;
+    max-width: 550px;
+    margin: auto;
+}
+
+input {
+    width: 85%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 5px;
+    border: none;
+}
+
+button {
+    padding: 8px 15px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 5px;
+    background: #00e6e6;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.strength-bar {
+    height: 18px;
+    background: #ddd;
+    margin-top: 15px;
+    border-radius: 5px;
+}
+
+.strength-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 5px;
+    transition: 0.4s;
+}
+
+.weak { background: red; }
+.medium { background: orange; }
+.strong { background: limegreen; }
+
+.result {
+    text-align: left;
+    margin-top: 15px;
+}
+.warning {
+    color: #ff4d4d;
+    font-weight: bold;
+}
+.success {
+    color: #00ff99;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>🔐 Advanced Password Security Analyzer</h2>
+
+<input type="password" id="password" placeholder="Enter password" onkeyup="analyzePassword()">
+<br>
+<button onclick="togglePassword()">Show/Hide</button>
+
+<div class="strength-bar">
+    <div id="strengthFill" class="strength-fill"></div>
+</div>
+
+<div class="result" id="result"></div>
+
+<h3>Suggested Strong Password</h3>
+<p id="suggestion"></p>
+<button onclick="generatePassword()">Generate Strong Password</button>
+<button onclick="copyPassword()">Copy</button>
+
+</div>
+
+<script>
+
+const commonPasswords = ["123456","password","admin","qwerty","abc123","welcome","12345678"];
+
+function analyzePassword() {
+    const password = document.getElementById("password").value;
+    const result = document.getElementById("result");
+    const strengthFill = document.getElementById("strengthFill");
+
+    if(password.length === 0){
+        result.innerHTML = "";
+        strengthFill.style.width = "0%";
+        return;
+    }
+
+    let charset = 0;
+    if(/[a-z]/.test(password)) charset += 26;
+    if(/[A-Z]/.test(password)) charset += 26;
+    if(/[0-9]/.test(password)) charset += 10;
+    if(/[^A-Za-z0-9]/.test(password)) charset += 32;
+
+    let combinations = Math.pow(charset, password.length);
+    let seconds = combinations / 1000000000;
+
+    let entropy = password.length * Math.log2(charset || 1);
+
+    let crackTime = convertTime(seconds);
+
+    let strength = "Weak";
+    let percent = 30;
+    let className = "weak";
+
+    if(password.length >= 8 && entropy > 40){
+        strength = "Medium";
+        percent = 60;
+        className = "medium";
+    }
+
+    if(password.length >= 12 && entropy > 60){
+        strength = "Strong";
+        percent = 100;
+        className = "strong";
+    }
+
+    if(commonPasswords.includes(password.toLowerCase())){
+        strength = "Very Weak (Common Password)";
+        percent = 10;
+        className = "weak";
+    }
+
+    strengthFill.style.width = percent + "%";
+    strengthFill.className = "strength-fill " + className;
+
+    result.innerHTML = `
+    <p><b>Length:</b> ${password.length}</p>
+    <p><b>Character Set Size:</b> ${charset}</p>
+    <p><b>Entropy:</b> ${entropy.toFixed(2)} bits</p>
+    <p><b>Estimated Crack Time:</b> ${crackTime}</p>
+    <p><b>Strength Level:</b> ${strength}</p>
+    ${getSuggestions(password)}
+    `;
+}
+
+function convertTime(seconds){
+    if(seconds < 60) return seconds.toFixed(2) + " seconds";
+    let minutes = seconds/60;
+    if(minutes < 60) return minutes.toFixed(2) + " minutes";
+    let hours = minutes/60;
+    if(hours < 24) return hours.toFixed(2) + " hours";
+    let days = hours/24;
+    if(days < 365) return days.toFixed(2) + " days";
+    let years = days/365;
+    return years.toFixed(2) + " years";
+}
+
+function getSuggestions(password){
+    let tips = "";
+    if(password.length < 12) tips += "<p class='warning'>• Use at least 12 characters</p>";
+    if(!/[A-Z]/.test(password)) tips += "<p class='warning'>• Add uppercase letters</p>";
+    if(!/[a-z]/.test(password)) tips += "<p class='warning'>• Add lowercase letters</p>";
+    if(!/[0-9]/.test(password)) tips += "<p class='warning'>• Add numbers</p>";
+    if(!/[^A-Za-z0-9]/.test(password)) tips += "<p class='warning'>• Add special characters</p>";
+    return tips;
+}
+
+function togglePassword(){
+    const input = document.getElementById("password");
+    input.type = input.type === "password" ? "text" : "password";
+}
+
+function generatePassword(){
+    let chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
+    let password = "";
+    for(let i=0;i<14;i++){
+        password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    document.getElementById("suggestion").innerText = password;
+}
+
+function copyPassword(){
+    let text = document.getElementById("suggestion").innerText;
+    navigator.clipboard.writeText(text);
+    alert("Password Copied!");
+}
+
+</script>
+
+</body>
+</html>
